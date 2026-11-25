@@ -1,11 +1,11 @@
 # LunaBSD look and feel
 
 How LunaBSD looks, and where each piece comes from. All artwork is
-original and drawn from code by [`branding/make-art.py`](../branding/make-art.py):
+original and drawn from code by [`make-art.py`](../make-art.py):
 change the script, run it, commit what it writes.
 
 ```sh
-python3 branding/make-art.py     # needs Pillow, fontTools, rsvg-convert, IBM Plex
+python3 make-art.py     # needs Pillow, fontTools, rsvg-convert, IBM Plex
 ```
 
 ## The idea
@@ -26,11 +26,11 @@ marker that recurs everywhere in the interface.
 
 | File | Use |
 |---|---|
-| `branding/lunabsd-logo.svg` | the mark, ink: light backgrounds |
-| `branding/lunabsd-logo-reverse.svg` | the mark, paper: dark backgrounds |
-| `branding/lunabsd-logo-small.svg` | 16 to 32 px: crescent and square only (the ring would blur) |
-| `branding/lunabsd-wordmark.svg` | LUNABSD: LUNA in Plex Sans Medium, BSD in Light, tracking 0.32 em, outlined |
-| `branding/lunabsd-lockup.svg`, `-reverse.svg` | mark, a rule, the wordmark |
+| `lunabsd-logo.svg` | the mark, ink: light backgrounds |
+| `lunabsd-logo-reverse.svg` | the mark, paper: dark backgrounds |
+| `lunabsd-logo-small.svg` | 16 to 32 px: crescent and square only (the ring would blur) |
+| `lunabsd-wordmark.svg` | LUNABSD: LUNA in Plex Sans Medium, BSD in Light, tracking 0.32 em, outlined |
+| `lunabsd-lockup.svg`, `-reverse.svg` | mark, a rule, the wordmark |
 
 Keep clear space of a quarter of the ring's diameter around the mark. Do not
 recolour it other than ink or paper, add effects, or redraw the crescent.
@@ -63,12 +63,12 @@ for everything people read.
 
 | Place | What | Source |
 |---|---|---|
-| Boot menu | ASCII wordmark and crescent (the moon in colour). FreeBSD's loader keeps UEFI screens in text mode by default (`efi_max_resolution="1x1"`); with a graphics resolution set, the same menu shows the PNG pictures instead | `branding/loader/` (`brand-luna.lua`, `logo-luna.lua`, `lunabsd-brand.png`, `lunabsd-logo.png`) |
+| Boot menu | ASCII wordmark and crescent (the moon in colour). FreeBSD's loader keeps UEFI screens in text mode by default (`efi_max_resolution="1x1"`); with a graphics resolution set, the same menu shows the PNG pictures instead | `loader/` (`brand-luna.lua`, `logo-luna.lua`, `lunabsd-brand.png`, `lunabsd-logo.png`) |
 | Live USB and installer | the whole design system | `installer/qml/` |
-| Desktop | wallpaper: parchment by day, night with a dark colour scheme (Plasma's `images_dark`) | `branding/lunabsd-wallpaper*.jpg` |
+| Desktop | wallpaper: parchment by day, night with a dark colour scheme (Plasma's `images_dark`) | `lunabsd-wallpaper*.jpg` |
 | Login screen | parchment wallpaper as SDDM background | `lib/branding.sh` |
 | About this System | name, logo, website | `/etc/xdg/kcm-about-distrorc` |
-| Terminal | fastfetch logo (blocks and braille, two colours) and key colours | `branding/fastfetch-logo.txt`, `files/shell/fastfetch.jsonc` |
+| Terminal | fastfetch logo (blocks and braille, two colours) and key colours | `fastfetch-logo.txt`, `files/shell/fastfetch.jsonc` |
 | `os-release` | `NAME=LunaBSD`, `ID=lunabsd`, `ID_LIKE=freebsd`, `LOGO=lunabsd` | `files/rc.d/lunabsd_osrelease` |
 
 ## The terminal logo

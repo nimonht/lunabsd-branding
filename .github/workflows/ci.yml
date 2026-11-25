@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python checks
+        run: |
+          pip install --quiet pyflakes
+          python3 -m pyflakes make-art.py
+      - name: The files lib/branding.sh installs are here
+        run: |
+          for f in lunabsd-logo.svg lunabsd-logo-reverse.svg lunabsd-logo-small.svg lunabsd-lockup.svg lunabsd-lockup-reverse.svg \
+            lunabsd-wordmark.svg lunabsd-wallpaper.jpg lunabsd-wallpaper-night.jpg lunabsd-wallpaper-preview.jpg \
+            fastfetch-logo.txt loader/brand-luna.lua loader/logo-luna.lua loader/lunabsd-brand.png loader/lunabsd-logo.png \
+            plasma/metadata.json plasma/lunabsd-wallpaper.js; do
+            test -f "$f" || { echo "missing: $f"; exit 1; }
+          done
