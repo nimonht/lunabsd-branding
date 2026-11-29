@@ -63,13 +63,38 @@ for everything people read.
 
 | Place | What | Source |
 |---|---|---|
-| Boot menu | ASCII wordmark and crescent (the moon in colour). FreeBSD's loader keeps UEFI screens in text mode by default (`efi_max_resolution="1x1"`); with a graphics resolution set, the same menu shows the PNG pictures instead | `loader/` (`brand-luna.lua`, `logo-luna.lua`, `lunabsd-brand.png`, `lunabsd-logo.png`) |
+| Boot menu | The name and the crescent: PNG pictures on a framebuffer console (UEFI, see below), ASCII on a text console (BIOS, serial line; the moon in colour, plain without it) | `loader/` (`brand-luna.lua`, `logo-luna.lua`, `lunabsd-brand.png`, `lunabsd-logo.png`), all written by `make-art.py` |
 | Live USB and installer | the whole design system | `installer/qml/` |
 | Desktop | wallpaper: parchment by day, night with a dark colour scheme (Plasma's `images_dark`) | `lunabsd-wallpaper*.jpg` |
 | Login screen | parchment wallpaper as SDDM background | `lib/branding.sh` |
 | About this System | name, logo, website | `/etc/xdg/kcm-about-distrorc` |
 | Terminal | fastfetch logo (blocks and braille, two colours) and key colours | `fastfetch-logo.txt`, `files/shell/fastfetch.jsonc` |
 | `os-release` | `NAME=LunaBSD`, `ID=lunabsd`, `ID_LIKE=freebsd`, `LOGO=lunabsd` | `files/rc.d/lunabsd_osrelease` |
+
+## The boot menu
+
+FreeBSD 15.1's loader runs `efi_max_resolution="1x1"` by default. That does
+not keep the screen in text mode: it skips every graphics mode (none is that
+small), so the loader changes nothing and stays in the mode the firmware is
+already in, usually the panel's own. On a real UEFI computer the menu is
+therefore drawn on a framebuffer, with `lunabsd-brand.png` and
+`lunabsd-logo.png`. The ASCII rows (`brand-luna.lua`, `logo-luna.lua`) are
+for text consoles: BIOS, a serial line, and also a UEFI console that lists a
+serial port next to the screen (the loader then keeps its text console;
+OVMF in a virtual machine does that, which is why screenshots of such
+machines show the ASCII rows). Read from the loader's source
+(`stand/efi/loader/framebuffer.c`, `stand/efi/libefi/efi_console.c`,
+releng/15.1) and seen in QEMU/OVMF screenshots at 1920x1080 and 1360x768
+without a serial port (`lunabsd-iso/tests/vm/bootmenu-shot.sh`); not yet on
+real hardware after the fix.
+
+The wordmark is fitted to the picture (375 x 100, as FreeBSD's own brand
+picture, with a 12 px margin) and `make-art.py` stops when any ink reaches the
+first or last two columns or rows of either picture: the loader only scales
+the picture, so what is cut off inside it stays cut off (the final D was
+missing on real hardware once). The logo needs no colour: without colour
+(`loader_color=NO`) the same rows come out as plain characters and the loader
+keeps them, instead of falling back to FreeBSD's own logo.
 
 ## The terminal logo
 

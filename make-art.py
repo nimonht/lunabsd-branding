@@ -6,8 +6,10 @@
 Writes into branding/: the mark and wordmark (SVG, outlined: no font
 needed to show them), the wallpapers (SVG and 4K JPEG), the boot menu
 pictures for framebuffer consoles (loader/*.png), and the text-mode logos
-(boot menu, fastfetch). Run it after changing anything here and commit the
-results; nothing runs at build time.
+(boot menu: loader/logo-ascii.txt and the two loader Lua files, fastfetch).
+Run it after changing anything here and commit the results; nothing runs at
+build time. It stops with an error when a boot menu picture reaches its own
+edge (a wordmark wider than its canvas was once cut off there).
 
 Needs: python3 with Pillow and fontTools, rsvg-convert, and IBM Plex Sans /
 Mono (Linux/Linux: fonts-ibm-plex; FreeBSD: plex-ttf).
@@ -125,6 +127,20 @@ def render(svgpath, png, w, h=None):
     subprocess.run(args, check=True)
 
 
+def check_edges(path, margin=2):
+    """Stops when a picture has ink in its first or last `margin` columns or
+    rows (a wordmark wider than its canvas was cut off like that). Returns
+    the box of the ink: left, top, right, bottom."""
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    box = im.getchannel("A").getbbox()
+    if box is None:
+        raise SystemExit("%s: nothing is drawn" % path)
+    if box[0] < margin or box[1] < margin or box[2] > w - margin or box[3] > h - margin:
+        raise SystemExit("%s: the picture reaches its edge (ink %s of %dx%d)" % (path, box, w, h))
+    return box
+
+
 # ------------------------------------------------------------- wordmark ---
 
 def wordmark(color_a, color_b, size=100):
@@ -209,10 +225,18 @@ def main():
         os.unlink(png)
 
     # 4. boot menu pictures for framebuffer consoles (as FreeBSD's own:
-    #    brand 375x100, logo 240x200, RGBA, non-interlaced)
-    wmb, wwb, capb = wordmark(PAPER, WEAK, size=60)
-    write("loader/brand.svg", svg(375, 100, '<g transform="translate(12 %g)">%s</g>' % (50 + capb / 2, wmb)))
-    render("loader/brand.svg", os.path.join(HERE, "loader", "lunabsd-brand.png"), 375, 100)
+    #    brand 375x100, logo 240x200, RGBA, non-interlaced). The wordmark is
+    #    fitted to the canvas and centred; the loader scales the picture, so
+    #    nothing of it may reach the edge.
+    brand_w, brand_h, brand_pad = 375, 100, 12
+    _, w100, _ = wordmark(PAPER, WEAK, size=100)     # the width grows with the size
+    bsize = min(60.0, 100 * (brand_w - 2 * brand_pad) / w100)
+    wmb, wwb, capb = wordmark(PAPER, WEAK, size=bsize)
+    if wwb > brand_w - 2 * brand_pad + 1e-6:
+        raise SystemExit("boot menu wordmark: %.1f px wide, only %d fit" % (wwb, brand_w - 2 * brand_pad))
+    write("loader/brand.svg", svg(brand_w, brand_h, '<g transform="translate(%g %g)">%s</g>'
+                                  % ((brand_w - wwb) / 2, brand_h / 2 + capb / 2, wmb)))
+    render("loader/brand.svg", os.path.join(HERE, "loader", "lunabsd-brand.png"), brand_w, brand_h)
     write("loader/logo.svg", svg(240, 200, mark(120, 100, 80, PAPER, None)))
     render("loader/logo.svg", os.path.join(HERE, "loader", "lunabsd-logo.png"), 240, 200)
     for p in ("loader/brand.svg", "loader/logo.svg"):
@@ -220,6 +244,8 @@ def main():
     for p in ("lunabsd-brand.png", "lunabsd-logo.png"):
         f = os.path.join(HERE, "loader", p)
         Image.open(f).convert("RGBA").save(f, optimize=True)
+        x0, y0, x1, y1 = check_edges(f)
+        print("loader/%s: ink from x=%d to x=%d, y=%d to y=%d" % (p, x0, x1, y0, y1))
 
     # 5. text-mode logos, rasterised from the mark
     text_logos()
@@ -316,6 +342,107 @@ def text_logos():
     while out and not out[-1].strip():
         out.pop()
     write("loader/logo-ascii.txt", "\n".join(out) + "\n")
+    boot_menu_lua(out)
+
+
+# The boot menu's name in plain characters, for consoles that cannot show the
+# picture: four rows drawn by hand, in the style of FreeBSD's own.
+BRAND_ASCII = [
+    r"|     .   . ,   . ,---.     ,---. ,---. ,--.",
+    r"|     |   | |\  | |---|     |---. `---. |   |",
+    r"|     |   | | \ | |   |     |   |     | |   |",
+    r"`---' `---' `  `' `   '     `---' `---' `--'",
+]
+MOON_CHARS = '#",'          # the characters text_logos() draws the moon with
+
+
+def lua_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def logo_lua_row(row):
+    """One row of the boot menu logo as a Lua expression: the moon between
+    color.escapefg() and color.resetfg() ("m" and "d" in the file)."""
+    rest = row.lstrip(" ")
+    lead = row[:len(row) - len(rest)]
+    first = next((i for i, c in enumerate(rest) if c in MOON_CHARS), None)
+    parts = [lua_str(lead)] if lead else []
+    if first is None:
+        return " .. ".join(parts + [lua_str(rest)])
+    last = max(i for i, c in enumerate(rest) if c in MOON_CHARS)
+    end = last + 1
+    while end < len(rest) and rest[end] == " ":
+        end += 1
+    parts += [lua_str(rest[:first])] if first else []
+    parts += ["m", lua_str(rest[first:end]), "d"]
+    parts += [lua_str(rest[end:])] if end < len(rest) else []
+    return " .. ".join(parts)
+
+
+def boot_menu_lua(logo_rows):
+    """loader/brand-luna.lua and loader/logo-luna.lua, which FreeBSD's loader
+    (stand/lua/drawer.lua) reads as brand-NAME.lua and logo-NAME.lua. The
+    marker below is what lunabsd-setup's lib/branding.sh looks for before it
+    replaces a file in /boot/lua: keep it."""
+    brand = "\n".join('%s,' % lua_str(r) for r in BRAND_ASCII)
+    write("loader/brand-luna.lua", """--
+-- Written by FreeBSD-setup: the LunaBSD name in the boot menu
+-- (loader_brand="luna" in /boot/loader.conf). Drawn by branding/make-art.py:
+-- change the script and run it, never this file. On framebuffer consoles
+-- (UEFI) the loader draws lunabsd-brand.png instead.
+--
+local drawer = require("drawer")
+
+drawer.addBrand("luna", {
+	ascii = {
+		image = {
+%s
+		},
+	},
+	fb = {
+		image = "/boot/images/lunabsd-brand.png",
+	},
+})
+""" % brand)
+    rows = "\n".join("\t\t\t%s," % logo_lua_row(r) for r in logo_rows)
+    write("loader/logo-luna.lua", """--
+-- Written by FreeBSD-setup: the LunaBSD mark next to the boot menu
+-- (loader_logo="luna" in /boot/loader.conf). Drawn by branding/make-art.py:
+-- change the script and run it, never this file. On framebuffer consoles
+-- (UEFI) the loader draws lunabsd-logo.png instead.
+--
+-- The moon is yellow where the console has colour. Without colour
+-- (loader_color=NO) color.escapefg() and color.resetfg() give "", the same
+-- rows come out as plain text, and the moon is still told from the ring by
+-- its characters (# " , against : ' .). So no colour is needed
+-- (requires_color = false): the loader keeps this logo and does not fall
+-- back to FreeBSD's own orb. (m and d are read when the loader first draws
+-- the logo, after loader.conf and so loader_color have been read.)
+--
+-- The picture is 14 rows high and drawn from the row of the menu's top border
+-- (shift y = -1), so that it spans the menu frame as FreeBSD's own does.
+--
+local color = require("color")
+local drawer = require("drawer")
+
+local m = color.escapefg(color.YELLOW)
+local d = color.resetfg()
+
+drawer.addLogo("luna", {
+	ascii = {
+		image = {
+%s
+		},
+		requires_color = false,
+		shift = {x = 0, y = 0},
+	},
+	fb = {
+		image = "/boot/images/lunabsd-logo.png",
+		width = 14,
+		shift = {x = 0, y = -1},
+	},
+})
+""" % rows)
 
 
 if __name__ == "__main__":
