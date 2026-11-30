@@ -8,7 +8,7 @@ installed by lunabsd-setup's `lib/branding.sh`.
 
 Everything here is drawn by `make-art.py`: change it, run it, commit what
 it writes (`python3 make-art.py`; needs Pillow, fontTools, rsvg-convert and
-IBM Plex Sans and Mono). The rules (colours, type, where each piece is used):
+IBM Plex Sans). The rules (colours, type, where each piece is used):
 [docs/BRANDING.md](docs/BRANDING.md).
 Keep the file names, or change lunabsd-setup's `lib/branding.sh` with them.
 
