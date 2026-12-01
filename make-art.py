@@ -10,7 +10,7 @@ pictures for framebuffer consoles (loader/*.png), and the text-mode logos
 results; nothing runs at build time.
 
 Needs: python3 with Pillow and fontTools, rsvg-convert, and IBM Plex Sans /
-Mono (Linux/Linux: fonts-ibm-plex; FreeBSD: plex-ttf).
+Mono (FreeBSD: plex-ttf; on Linux: your system's IBM Plex package).
 
 The design: a crescent inside an instrument ring, with one small square on
 the ring. Two colours: parchment and ink, like printed matter; one muted
