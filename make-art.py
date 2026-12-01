@@ -12,7 +12,7 @@ build time. It stops with an error when a boot menu picture reaches its own
 edge (a wordmark wider than its canvas was once cut off there).
 
 Needs: python3 with Pillow and fontTools, rsvg-convert, and IBM Plex Sans
-(Linux/Linux: fonts-ibm-plex; FreeBSD: plex-ttf).
+(FreeBSD: plex-ttf; on Linux: your system's IBM Plex package).
 
 The design: a crescent inside an instrument ring, with one small square on
 the ring. Two colours: parchment and ink, like printed matter; one muted

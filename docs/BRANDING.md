@@ -12,9 +12,8 @@ python3 make-art.py     # needs Pillow, fontTools, rsvg-convert, IBM Plex
 
 Printed matter on an instrument: a parchment page with a fine measuring
 grid, dark ink, thin rules, square markers, and menus where the chosen line
-is swept in ink. The installer's interaction language is inspired by the
-menus of NieR:Automata (no assets of the game are used: the palette, shapes,
-type and code are LunaBSD's own). Restraint over decoration: one mark, one
+is swept in ink. The installer's interaction language is its own: the palette, shapes,
+type and code are LunaBSD's. Restraint over decoration: one mark, one
 grid, one accent colour that only appears when something is dangerous.
 
 ## The mark
